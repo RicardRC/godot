@@ -489,7 +489,9 @@ void ResourceLoader::_run_load_task(void *p_userdata) {
 				// This is not the most optimal thing to do, but it is safe. Either the
 				// dependency will complete soon, or will block soon when we can safely
 				// yield.
-				OS::get_singleton()->delay_usec(1000);
+				// The thread in charge may be blocked on a lock we hold (e.g., the GDScript cache's,
+				// if we got here from a preload), which can't be told from progress being made.
+				WorkerThreadPool::get_singleton()->delay_usec_in_unlock_allowance_zone(1000);
 			}
 		} while (wait && status == THREAD_LOAD_IN_PROGRESS && !cleaning_tasks);
 
@@ -574,7 +576,8 @@ void ResourceLoader::_run_load_task(void *p_userdata) {
 				// cache registration, then use their instance.
 				while (!old_res.is_valid()) {
 					ResourceCache::lock.unlock();
-					OS::get_singleton()->delay_usec(1000);
+					// Registering a script takes the GDScript cache's lock, which we may hold.
+					WorkerThreadPool::get_singleton()->delay_usec_in_unlock_allowance_zone(1000);
 					ResourceCache::lock.lock();
 					old_res = ResourceCache::get_ref(load_task.local_path);
 				}

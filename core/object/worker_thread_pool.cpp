@@ -485,6 +485,12 @@ void WorkerThreadPool::_unlock_unlockable_mutexes() {
 #endif
 }
 
+void WorkerThreadPool::delay_usec_in_unlock_allowance_zone(uint32_t p_usec) {
+	_unlock_unlockable_mutexes();
+	OS::get_singleton()->delay_usec(p_usec);
+	_lock_unlockable_mutexes();
+}
+
 void WorkerThreadPool::_wait_collaboratively(ThreadData *p_caller_pool_thread, Task *p_task) {
 	// Keep processing tasks until the condition to stop waiting is met.
 
