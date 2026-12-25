@@ -378,7 +378,8 @@ public:
 		}
 		for (size_t i = 0; i < max_alloc; i++) {
 			uint64_t validator = chunks[i / elements_in_chunk][i % elements_in_chunk].validator;
-			if (validator != 0xFFFFFFFF) {
+			// The highest bit marks free elements and those allocated but not initialized yet.
+			if (!(validator & 0x80000000)) {
 				owned.push_back(_make_from_id((validator << 32) | i));
 			}
 		}

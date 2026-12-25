@@ -4394,11 +4394,9 @@ void RendererSceneCull::update_dirty_instances() const {
 void RendererSceneCull::update() {
 	//optimize bvhs
 
-	uint32_t rid_count = scenario_owner.get_rid_count();
-	RID *rids = (RID *)alloca(sizeof(RID) * rid_count);
-	scenario_owner.fill_owned_buffer(rids);
-	for (uint32_t i = 0; i < rid_count; i++) {
-		Scenario *s = scenario_owner.get_or_null(rids[i]);
+	// Other threads may be allocating scenarios: counting them and filling a buffer apart could overflow it.
+	for (const RID &rid : scenario_owner.get_owned_list()) {
+		Scenario *s = scenario_owner.get_or_null(rid);
 		s->indexers[Scenario::INDEXER_GEOMETRY].optimize_incremental(indexer_update_iterations);
 		s->indexers[Scenario::INDEXER_VOLUMES].optimize_incremental(indexer_update_iterations);
 	}
